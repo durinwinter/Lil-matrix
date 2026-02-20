@@ -1,0 +1,125 @@
+name: "Durins-Forge CI — Factory Gate"
+
+on:
+  workflow_dispatch:
+    inputs:
+      put_repo:
+        description: "Product Under Test repo (owner/repo or empty for harness-only)"
+        required: false
+        default: ""
+      put_ref:
+        description: "PUT branch/commit/tag"
+        required: false
+        default: "main"
+      put_build_cmd:
+        description: "Command to build the PUT (run in put/ checkout dir)"
+        required: false
+        default: "make build || cargo build --release || pip install -e ."
+      put_run_cmd:
+        description: "Command to start the PUT (env var PUT_CMD for runner)"
+        required: false
+        default: "none"
+      priority_filter:
+        description: "Scenario priorities to run (P1 / P1,P2 / blank = all)"
+        required: false
+        default: "P1,P2"
+  repository_dispatch:
+    types: [run-factory-gate]
+    # Payload: { put_repo, put_ref, put_run_cmd, priority_filter, callback_sha }
+
+env:
+  ZENOH_IMAGE: eclipse/zenoh:latest
+
+jobs:
+  factory-gate:
+    name: "Factory Gate"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout durins-forge
+        uses: actions/checkout@v4
+        with:
+          path: durins-forge
+          # ⚠️  /scenarios/ is present in this checkout — it is NOT exposed to agent-controlled steps
+
+      - name: Checkout PUT (if specified)
+        if: ${{ inputs.put_repo != '' || github.event.client_payload.put_repo != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.put_repo || github.event.client_payload.put_repo }}
+          ref: ${{ inputs.put_ref || github.event.client_payload.put_ref || 'main' }}
+          path: put
+          # NOTE: /durins-forge/scenarios is NOT in this checkout context → holdout preserved
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install harness dependencies
+        working-directory: durins-forge
+        run: pip install -r harness/requirements.txt
+
+      - name: Build PUT (if checked out)
+        if: ${{ inputs.put_repo != '' || github.event.client_payload.put_repo != '' }}
+        working-directory: put
+        run: ${{ inputs.put_build_cmd || github.event.client_payload.put_build_cmd || 'echo "No build step"' }}
+
+      - name: Start Zenoh router
+        run: |
+          docker run -d --name zenoh-router \
+            -p 7447:7447 -p 8000:8000 \
+            -v ./durins-forge/config/zenoh-router.json5:/etc/zenoh/config.json5:ro \
+            ${ZENOH_IMAGE} -c /etc/zenoh/config.json5 || \
+          docker run -d --name zenoh-router \
+            -p 7447:7447 \
+            ${ZENOH_IMAGE}
+
+      - name: Run static analysis (forbidden patterns)
+        if: ${{ inputs.put_repo != '' || github.event.client_payload.put_repo != '' }}
+        working-directory: durins-forge
+        run: |
+          FENDTASTIC_SRC="../put" ./tools/lint.sh
+
+      - name: Run scenario suite
+        working-directory: durins-forge
+        env:
+          PUT_CMD: ${{ inputs.put_run_cmd || github.event.client_payload.put_run_cmd || 'none' }}
+          ZENOH_ROUTER: "tcp/127.0.0.1:7447"
+          PUT_SITE: "refinery_01"
+        run: |
+          PRIORITY="${{ inputs.priority_filter || github.event.client_payload.priority_filter || 'P1,P2' }}"
+          ./harness/runner/run_scenarios.sh \
+            scenarios/factorio/runs/scenario_matrix.yaml \
+            --filter-priority "$PRIORITY"
+
+      - name: Upload eval reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-reports-${{ github.run_id }}
+          path: durins-forge/eval/reports/
+          retention-days: 30
+
+      - name: Post commit status to PUT repo
+        if: always() && (inputs.put_repo != '' || github.event.client_payload.put_repo != '')
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.FACTORY_GATE_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const reports = fs.readdirSync('durins-forge/eval/reports/').filter(f => f.endsWith('.json'));
+            if (reports.length === 0) { console.log('No report found'); return; }
+            const latest = reports.sort().pop();
+            const report = JSON.parse(fs.readFileSync(`durins-forge/eval/reports/${latest}`));
+            const verdict = report.verdict || 'UNKNOWN';
+            const [owner, repo] = ('${{ inputs.put_repo || github.event.client_payload.put_repo }}').split('/');
+            await github.rest.statuses.create({
+              owner, repo,
+              sha: '${{ github.event.client_payload.callback_sha || inputs.put_ref || 'main' }}',
+              state: verdict === 'PASS' ? 'success' : 'failure',
+              description: `${verdict === 'PASS' ? '✅' : '❌'} durins-forge: ${verdict}`,
+              context: 'durins-forge/factory-gate',
+              target_url: `${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`
+            });

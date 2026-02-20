@@ -1,0 +1,50 @@
+# ─────────────────────────────────────────────────────────────────
+# durins-forge .gitignore
+# ─────────────────────────────────────────────────────────────────
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+*.so
+
+# Eval reports (generated output — committed selectively for trend tracking)
+eval/reports/*.json
+eval/reports/*.jsonl
+# Keep .gitkeep
+!eval/reports/.gitkeep
+
+# Factorio world saves — stored in protected artifact storage, not git
+# (large binary files)
+scenarios/factorio/worlds/*.zip
+
+# Telemetry capture files (can be large)
+*.jsonl
+
+# Local environment
+.env
+.env.local
+*.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+
+# Node (if any JS tooling is added)
+node_modules/
+
+# Coverage
+.coverage
+htmlcov/
+
+# Logs
+*.log

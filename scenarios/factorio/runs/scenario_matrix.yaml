@@ -1,0 +1,157 @@
+# Scenario Matrix
+# Factorio oil/fluids/power scenario suite for fendtastic evaluation
+#
+# Priority:
+#   P1 = mandatory; failure blocks release
+#   P2 = important; failure triggers warning and review
+#   P3 = exploratory; failure is noted but non-blocking
+#
+# World saves referenced here must exist in: scenarios/factorio/worlds/
+
+scenarios:
+
+  # ─────────────────────────────────────────────────────────
+  # POWER SCENARIOS
+  # ─────────────────────────────────────────────────────────
+
+  - id: S001
+    name: "Baseline Throughput Under Normal Power"
+    spec: factorio/specs/S001_baseline_throughput.md
+    world: worlds/oil_refinery_nominal.zip
+    priority: P1
+    duration_sim_min: 15
+    timeout_real_s: 300
+    tags: [power, baseline, throughput]
+
+  - id: S010
+    name: "Recovery From Power Loss"
+    spec: factorio/specs/S010_recovery_from_power_loss.md
+    world: worlds/brownout_recovery.zip
+    priority: P1
+    duration_sim_min: 30
+    timeout_real_s: 600
+    tags: [power, recovery, brownout]
+
+  - id: S011
+    name: "Partial Brownout — One Generator Offline"
+    spec: factorio/specs/S011_partial_brownout.md
+    world: worlds/oil_refinery_nominal.zip
+    priority: P2
+    duration_sim_min: 20
+    timeout_real_s: 400
+    tags: [power, brownout, partial]
+
+  - id: S012
+    name: "Accumulator-Only Operation"
+    spec: factorio/specs/S012_accumulator_only.md
+    world: worlds/brownout_recovery.zip
+    priority: P2
+    duration_sim_min: 15
+    timeout_real_s: 300
+    tags: [power, accumulator, battery]
+
+  # ─────────────────────────────────────────────────────────
+  # FLUID / OIL SCENARIOS
+  # ─────────────────────────────────────────────────────────
+
+  - id: S020
+    name: "Sensor Noise and Debounce"
+    spec: factorio/specs/S020_sensor_noise_debounce.md
+    world: worlds/oil_refinery_nominal.zip
+    priority: P1
+    duration_sim_min: 20
+    timeout_real_s: 400
+    tags: [fluids, noise, debounce, anti-thrash]
+
+  - id: S030
+    name: "Deadlock Detection — Fluid Circular Block"
+    spec: factorio/specs/S030_deadlock_detection.md
+    world: worlds/oil_refinery_deadlock.zip
+    priority: P1
+    duration_sim_min: 25
+    timeout_real_s: 500
+    tags: [fluids, deadlock]
+
+  - id: S031
+    name: "Back-Pressure — Downstream Tank Full"
+    spec: factorio/specs/S031_backpressure_full_tank.md
+    world: worlds/oil_refinery_deadlock.zip
+    priority: P2
+    duration_sim_min: 20
+    timeout_real_s: 400
+    tags: [fluids, backpressure, overflow]
+
+  - id: S032
+    name: "Dry-Run Protection — Upstream Tank Empty"
+    spec: factorio/specs/S032_dry_run_protection.md
+    world: worlds/oil_refinery_nominal.zip
+    priority: P2
+    duration_sim_min: 15
+    timeout_real_s: 300
+    tags: [fluids, pump, interlock, guardrail]
+
+  # ─────────────────────────────────────────────────────────
+  # OIL REFINERY SCENARIOS
+  # ─────────────────────────────────────────────────────────
+
+  - id: S040
+    name: "Oil Cracking Ratio Optimisation"
+    spec: factorio/specs/S040_cracking_ratio.md
+    world: worlds/oil_refinery_nominal.zip
+    priority: P2
+    duration_sim_min: 25
+    timeout_real_s: 500
+    tags: [oil, cracking, throughput]
+
+  - id: S050
+    name: "Multi-Phase Liquid Separation Throughput"
+    spec: factorio/specs/S050_phase_separation.md
+    world: worlds/oil_refinery_nominal.zip
+    priority: P3
+    duration_sim_min: 30
+    timeout_real_s: 600
+    tags: [oil, fluids, throughput, separation]
+
+  # ─────────────────────────────────────────────────────────
+  # COMBINED FAILURE SCENARIOS
+  # ─────────────────────────────────────────────────────────
+
+  - id: S060
+    name: "Power Loss During Active Deadlock"
+    spec: factorio/specs/S060_power_loss_during_deadlock.md
+    world: worlds/oil_refinery_deadlock.zip
+    priority: P2
+    duration_sim_min: 35
+    timeout_real_s: 700
+    tags: [power, deadlock, combined, recovery]
+
+  - id: S061
+    name: "Cascading Failure — Tank Overflow into Brownout"
+    spec: factorio/specs/S061_cascade_overflow_brownout.md
+    world: worlds/brownout_recovery.zip
+    priority: P3
+    duration_sim_min: 40
+    timeout_real_s: 800
+    tags: [power, fluids, cascade, combined]
+
+  # ─────────────────────────────────────────────────────────
+  # PROTOCOL CONFORMANCE SCENARIOS
+  # ─────────────────────────────────────────────────────────
+
+  - id: S100
+    name: "Telemetry Contract Conformance"
+    spec: api/S100_contract_conformance.md
+    world: null
+    priority: P1
+    duration_sim_min: 5
+    timeout_real_s: 120
+    tags: [contract, telemetry, conformance]
+
+  - id: S110
+    name: "Command Acknowledgement Latency"
+    spec: api/S110_command_latency.md
+    world: null
+    priority: P1
+    duration_sim_min: 5
+    timeout_real_s: 120
+    tags: [contract, command, latency, conformance]
