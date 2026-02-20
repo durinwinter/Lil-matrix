@@ -2,22 +2,22 @@
 
 ## What is durins-forge?
 
-**durins-forge** is a general-purpose dark-factory scenario harness for industrial control and automation systems. It is not a product in itself — it is the *evaluation environment*.
+**durins-forge** is a general-purpose dark-factory scenario harness for industrial control and automation systems. It is not a product in itself — it is## The Three Pillars
 
-It does three things:
-1. **Simulates a physical process** using Factorio (oil refining, fluid networks, power grids), exporting each entity as an MTP PEA on the Zenoh bus
-2. **Provides simulated field devices** (Modbus TCP, OPC-UA) via `/twin/` so any PUT can develop against realistic device stubs
-3. **Evaluates** any product under test against holdout behavioral scenarios
+Durins-Forge is built upon three conceptual pillars that transform it from a static harness into a dynamic **Industrial Evaluation Platform**:
 
----
-
-## What is the "Product Under Test"?
+1.  **The Physical Analogue (Factorio)**: A high-fidelity process simulator running a detailed Factorio world. It provides the "ground truth" for fluids, power, and logistics, exported via RCON as an addressable entity graph.
+2.  **The MTP PEA Bus (Zenoh)**: A standardized industrial communication layer. Every entity in the simulator is projected as a **Process Equipment Assembly (PEA)**, publishing real-time telemetry and accepting commands using the `pea/` namespace.
+3.  **Interactive Design & Control (The Forge UI)**: A modern web interface for:
+    *   **P&ID Translation**: Uploading DEXPI-compliant XML to auto-generate Factorio factory layouts.
+    *   **Scenario Orchestration**: Designing and injecting failure modes (e.g., pump cavitation, valve deadlock) on the fly.
+    *   **Product Evaluation**: Real-time monitoring of how a **Product Under Test (PUT)** responds to these disturbances.
 
 The PUT is whatever system connects to the durins-forge Zenoh PEA bus. It is declared at runtime:
 
 ```bash
 PUT_CMD="./my-controller --config ci.yaml" \
-  ./harness/runner/run_scenarios.sh
+{{ ... }}
 ```
 
 The PUT could be:

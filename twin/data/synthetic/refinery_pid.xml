@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DexpiModel xmlns="http://www.dexpi.org/Model" version="1.3">
+  <!-- Representative DEXPI P&ID for a simple Oil Refinery Crude Unit -->
+  <PlantModel id="Refinery_01">
+    
+    <!-- Equipment: Crude Storage Tank -->
+    <Equipment id="TK-101" type="Tank">
+      <Name>Crude Oil Storage</Name>
+      <Position x="0" y="0" z="0"/>
+      <Attributes>
+        <Attribute name="Capacity" value="50000" unit="L"/>
+        <Attribute name="PEA_Type" value="BufferPEA"/>
+      </Attributes>
+    </Equipment>
+
+    <!-- Equipment: Feed Pump -->
+    <Equipment id="P-101" type="Pump">
+      <Name>Crude Feed Pump</Name>
+      <Position x="20" y="0" z="0"/>
+      <Attributes>
+        <Attribute name="FlowRate" value="500" unit="L/min"/>
+        <Attribute name="PEA_Type" value="PumpPEA"/>
+      </Attributes>
+    </Equipment>
+
+    <!-- Equipment: Distillation Column (Approximated as a Reactor in Factorio) -->
+    <Equipment id="C-101" type="Reactor">
+      <Name>Crude Distillation Column</Name>
+      <Position x="50" y="0" z="0"/>
+      <Attributes>
+        <Attribute name="Volume" value="100000" unit="L"/>
+        <Attribute name="PEA_Type" value="ChemicalReactorPEA"/>
+      </Attributes>
+    </Equipment>
+
+    <!-- Piping -->
+    <PipingNetwork id="Line-01">
+      <Connection source="TK-101" target="P-101"/>
+      <Connection source="P-101" target="C-101"/>
+    </PipingNetwork>
+
+  </PlantModel>
+</DexpiModel>

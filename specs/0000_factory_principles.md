@@ -19,7 +19,14 @@ Scenario pass/fail (from `/scenarios/`) is the authoritative signal. The agent c
 ### 3. The Harness Is Product-Agnostic
 durins-forge is not tied to any specific product. The **product under test (PUT)** is declared at runtime via the `PUT_CMD` environment variable. The harness evaluates whatever is connected to the Zenoh PEA bus. fendtastic is one possible consumer of that bus — not the product the harness was built to evaluate.
 
-### 4. Factorio Objects Are MTP PEAs
+### 4. Factorio Objects---
+
+## FP005 — Platform Interactivity
+
+**Principle**: The harness is not just a passive evaluator, but an interactive design and orchestration platform.
+- **Bi-Directional**: Telemetry flows up to the Forge UI for human/AI monitoring; designs (P&ID) and failure modes flow down to the simulator.
+- **Dynamic Configuration**: The harness must support reconfiguring the physical analogue (Factorio world) without manual save-file editing.
+- **API First**: Every harness capability (P&ID parsing, Zenoh streaming) must be accessible via programmatically addressable APIs.
 Every Factorio entity involved in a scenario is modelled as a **Process Equipment Assembly (MTP PEA)**. It self-describes its capabilities, publishes telemetry, and accepts commands over the Zenoh bus. Any system that speaks Zenoh can interact with the PEA universe. See `specs/0050_mtp_pea_model.md`.
 
 ### 5. The Digital Twin Is the Sandbox

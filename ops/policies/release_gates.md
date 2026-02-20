@@ -2,17 +2,17 @@
 
 ## Overview
 
-A release of fendtastic is only permitted when all of the following gates pass. This is enforced automatically by `ops/ci/github_actions/factory_ci.yaml`.
+A release of a **Product Under Test (PUT)** is only permitted when all of the following gates pass. This is enforced automatically by `ops/ci/github_actions/factory_ci.yaml`.
 
 ## Gate 1 — Static Analysis
 
 Run: `./tools/lint.sh`
 
-**Required**: No FP violations without suppression comment.
+**Required**: No FP violations without suppression comment in the PUT source.
 
 ## Gate 2 — Contract Conformance
 
-Scenarios S100 + S110 must both pass.
+Scenarios S100 + S110 must both pass for the PUT.
 
 **Required**: 100% pass rate (both are P1).
 
@@ -27,16 +27,16 @@ Run: `./harness/runner/run_scenarios.sh --filter-priority P1,P2`
 
 ## Gate 4 — No Regressions
 
-The eval report for this run must not show any scenario that was PASS in the previous release now as FAIL (unless explicitly acknowledged in the release notes).
+The eval report for this run must not show any scenario that was PASS in a previous evaluation now as FAIL (unless explicitly acknowledged).
 
-**Implemented**: `eval/score.py` compares against the last tagged report.
+**Implemented**: `eval/score.py` compares against the last known baseline report.
 
 ## Merge Policy
 
-- Only CI may merge to `main` — human direct-push to `main` is blocked
+- Only CI may merge to the PUT's `main` branch — human direct-push is blocked
 - Agent-authored commits require all 4 gates to pass
 - Human-authored commits require at minimum Gate 1 and Gate 2
-- `/scenarios/` changes require additional human approval from maintainers (branch protection rule)
+- `/scenarios/` changes (in durins-forge) require additional human approval from maintainers
 
 ## Tag Policy
 

@@ -26,7 +26,22 @@ Each Factorio entity — oil refinery, pump, storage tank, belt — is an **MTP 
 
 ---
 
-## Architecture
+## The Forge Platform
+
+Durins-forge is an interactive **Design & Run Platform** for industrial automation.
+
+### 🛠️ P&ID-to-World (DEXPI)
+Upload industrial P&ID schematics (DEXPI XML). The **DEXPI Parser** (`harness/design/dexpi_parser.py`) maps equipment to Factorio entities and generates a live factory world.
+
+### 📊 Real-Time Studio (Zenoh-Web)
+A premium dashboard (`harness/ui/index.html`) powered by a **Zenoh-Web Gateway** (`harness/gateway/zenoh_web_gateway.py`). Monitor PEA telemetry, alarms, and states in real-time with sub-millisecond streaming.
+
+### 🎭 Scenario Orchestration
+Inject disturbances (failure modes, sensor noise, power brownouts) directly from the UI to observe how the **Product Under Test (PUT)** responds.
+
+---
+
+## 🏗️ Architecture
 
 ```
 specs/          ← Agent-readable specs (what to build)

@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  zenoh-router:
+    image: eclipse/zenoh:latest
+    ports:
+      - "${ZENOH_HOST_PORT:-7447}:7447"
+      - "${ZENOH_WS_HOST_PORT:-8000}:8000"
+    command: [ "--config", "/etc/zenoh/config.json5" ]
+    volumes:
+      - ./ops/config/zenoh-router.json5:/etc/zenoh/config.json5:ro
+    restart: unless-stopped
+
+  forge-platform:
+    build:
+      context: .
+      dockerfile: harness/gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./harness/ui:/app/ui
+    environment:
+      - ZENOH_ROUTER=tcp/zenoh-router:7447
+    depends_on:
+      - zenoh-router
+    restart: unless-stopped
+  # Placeholder for more services if needed
+  # e.g. a separate factorio-bridge container

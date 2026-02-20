@@ -2,7 +2,7 @@
 
 ## Purpose
 
-These are implementation patterns that are **explicitly prohibited** in fendtastic, regardless of whether they appear to work. The coding agent must not use them. The eval harness will scan for them in CI.
+These are implementation patterns that are **explicitly prohibited** in the Product Under Test (PUT), regardless of whether they appear to work. The coding agent must not use them. The eval harness will scan for them in CI.
 
 ---
 
@@ -27,7 +27,7 @@ except Exception:
     pass
 ```
 
-**Why**: Silent exception swallowing hides hardware failures. All exceptions must be logged and reflected in telemetry quality.
+**Why**: Silent exception swallowing hides hardware failures. All exceptions must be logged and reflected in telemetry quality where applicable.
 
 ---
 
@@ -36,11 +36,11 @@ except Exception:
 ```python
 # FORBIDDEN
 while True:
-    read_register()
-    # no sleep, no yield
+    read_data()
+    # no sleep, no yield, no await
 ```
 
-**Why**: Tight polling saturates CPU and network, and starves other coroutines. Use asyncio, scheduled tasks, or event-driven reads.
+**Why**: Tight polling saturates CPU and network, and starves other coroutines. Use asyncio, scheduled tasks, or event-driven patterns.
 
 ---
 
@@ -53,7 +53,7 @@ def update_tag(tag, value):
     GLOBAL_TAG_STORE[tag] = value
 ```
 
-**Why**: Unsynchronised global state causes race conditions under concurrent access. Use a proper state store with locking or an actor model.
+**Why**: Unsynchronised global state causes race conditions under concurrent access. Use a proper state store with locking, thread-safe primitives, or an actor model.
 
 ---
 
@@ -68,14 +68,15 @@ value = get_tag("power.net_available").value  # ignoring .quality
 
 ---
 
-## FP006 — Hardcoded Register Maps in Source
+## FP006 — Hardcoded Field Identifiers in Source
 
 ```python
 # FORBIDDEN
 CRUDE_OIL_LEVEL_REGISTER = 40001
+CRUDE_OIL_PEA_ID = "crude_separator_01"
 ```
 
-**Why**: Register maps vary by device and site. They must be loaded from configuration, not embedded in code.
+**Why**: Field identifiers (registers, PEA IDs, Zenoh keys) vary by site. They must be loaded from configuration, not embedded in code.
 
 ---
 
@@ -87,7 +88,7 @@ if os.getenv("TESTING"):
     skip_interlock()
 ```
 
-**Why**: Test-specific branches in production code mean the tests are not testing the real system. Interlocks must work in all environments.
+**Why**: Test-specific branches in production code mean the tests are not testing the real system. Interlocks and safety logic must work in all environments.
 
 ---
 
@@ -103,9 +104,9 @@ The following checks are run in CI via `/tools/lint.sh`:
 
 | Rule | Check |
 |------|-------|
-| FP001 | `grep -rn "time\.sleep"` in fendtastic src |
+| FP001 | `time\.sleep` or equivalent in PUT source |
 | FP002 | Bare `except Exception: pass` pattern |
 | FP003 | `while True:` without sleep/await |
-| FP006 | Integer literals assigned to `*_REGISTER` vars |
+| FP006 | Hardcoded identifiers/literals for field mappings |
 
-Violations block merge. False positives can be suppressed with `# noqa: FPxxx` plus a justification comment, subject to human review.
+Violations block the Factory Gate. False positives can be suppressed with `# noqa: FPxxx` plus a justification comment, subject to human review.

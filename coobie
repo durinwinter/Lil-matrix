@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+import argparse
+import subprocess
+import sys
+import os
+import stat
+import random
+
+VERSION = "1.0.2"
+
+# The Forge Labrador
+LABRADOR_ASCII = r"""
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⡟⠳⠶⣦⣤⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣴⢷⣄⣴⠛⣧⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣿⠿⠿⢶⣤⣍⡙⠛⠷⠶⠦⣤⣤⡤⠶⠶⠶⠿⠄⢿⠃⣸⠟⢛⣿⠂⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⠳⢶⣤⡄⠈⠉⣁⡀⠠⢤⣤⣐⡲⣶⣶⣤⣤⣤⣄⣀⠁⠐⠿⣥⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣠⣤⠶⠟⢉⣠⣶⣿⣿⣿⣿⣷⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣦⣈⠙⢷⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣾⠋⠁⠀⠀⣠⣾⣿⣿⣿⣿⣿⣿⣿⣿⣷⣝⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣄⠙⣧⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣾⣋⡀⠀⣴⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣮⡙⠨⡁⠙⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⠘⣷⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⡿⠁⣼⢟⣛⡻⣿⣿⣿⣿⣿⠿⠿⠿⣿⣿⣦⡘⣷⣬⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣇⠘⣧⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣸⠃⢸⢣⣿⣿⣧⢻⣿⣿⡟⣡⣾⣿⣷⡌⢿⣿⣿⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡄⢿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⡿⠀⡇⣿⠏⠈⠉⣾⣿⡿⣴⣿⣿⠿⢿⣿⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣮⡁⢸⣇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⡇⢸⣇⠻⠀⠀⣴⣿⣿⡇⣿⣿⠃⠀⠀⠈⣸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡉⠻⣦⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⢀⣀⣤⣤⣤⣤⣤⣤⣤⡿⠀⠿⠛⢀⣤⣾⣿⣿⣿⣇⣿⣿⠀⠀⠀⣠⣿⣿⣿⣿⣿⣿⣿⣿⡻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡈⠙⢦⡀⠀⠀⠀⠀⠀⠀⠀
+⠀⣰⠟⠉⠀⠀⠀⠀⠀⠀⠀⠀⠒⠶⣿⣿⣿⣿⣿⣿⣿⣿⣮⣏⣀⣤⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣮⡻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡀⠻⣦⡀⠀⠀⠀⠀⠀
+⢀⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡙⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣄⠈⢳⣄⠀⠀⠀⠀
+⣸⠇⢠⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠿⠟⠻⢿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡈⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⡀⠹⣆⠀⠀⠀
+⣿⠀⣿⣷⣄⡀⠀⠀⠀⠀⢀⣠⣴⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠏⣾⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⠈⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡀⠹⣆⠀⠀
+⣿⠀⢿⣿⣿⣿⠀⣶⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠟⠉⣼⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠁⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡀⢻⡄⠀
+⢹⣆⠘⣿⣿⣿⡀⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡟⠁⠀⠀⣸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡏⠀⠈⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣇⠈⣷⠀
+⠀⠻⣦⡘⢿⣿⣇⢹⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡟⠀⠀⠀⣰⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠁⢸⠀⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡄⢹⡆
+⠀⠀⠈⠛⠶⣬⣝⡂⠙⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⢋⢄⣤⡖⢠⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠀⣿⡄⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⢸⡇
+⠀⠀⠀⠀⠀⠀⠉⠙⢷⣄⠙⠛⠿⠿⣿⡿⠿⠿⠛⣉⣴⣿⣿⡿⢡⣿⣿⣿⣿⡿⢟⣿⣿⣿⣿⣿⣿⣿⣿⣿⠆⠛⢃⠈⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⢸⡇
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠛⠶⢦⡄⢠⣦⡀⣰⣿⣿⣿⣿⡿⢡⣿⣿⣿⠟⢋⣴⣿⣿⣿⣿⣿⡿⠟⠛⠉⠀⠀⠀⠈⡄⢹⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠃⢸⡇
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢿⡀⢻⣷⣍⣛⣛⣛⣩⣶⣿⣿⠟⢡⣴⣿⣿⣿⠿⠛⠋⠁⠀⠀⠀⠀⠀⠀⣀⣤⣾⡀⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡏⢀⡿⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⢷⣄⠙⠿⣿⣿⣿⡿⠿⠛⠁⠀⡿⠿⠛⠉⠀⠀⠀⠀⠀⠀⠀⢀⣠⡶⠟⠉⠀⠈⢻⣄⠙⠿⣿⣿⣿⣿⣿⣿⡿⠋⣠⡾⠁⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⠳⢦⣤⣀⣀⣠⣤⣶⠁⠀⠀⠀⠀⠀⠀⠀⠀⣀⣠⡴⠞⠋⠁⠀⠀⠀⠀⠀⠀⠙⠳⣦⣄⣉⡉⠉⣉⣀⣤⠾⠋⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠉⠉⠁⠀⢹⣇⠀⠀⠀⢀⣀⣤⠶⠟⠋⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠙⠋⠉⠉⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠻⣤⠶⠞⠛⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+"""
+
+PHRASES = [
+    "Woof! The Forge is hot!",
+    "Ready to frow some infrastructure!",
+    "Did someone say 'local'?! *ears perk up*",
+    "Bork bork! Orchestrating now!",
+    "Zoomies engaged! Containers launching!",
+]
+
+# Command aliases mapping
+# We'll resolve these relative to the project root
+ALIAS_MAP = {
+    "local": "dev.sh",
+    "integrated": "../integrated-dev.sh"  # Run with fendtastic
+}
+
+def print_labrador_message(msg):
+    prefix = random.choice(["*woof*", "*bark*", "*wag wag*", "*happy pant*"])
+    print(f"\033[1;33m{prefix} {msg}\033[0m")
+
+def make_executable(path):
+    st = os.stat(path)
+    os.chmod(path, st.st_mode | stat.S_IEXEC)
+
+def main():
+    print(f"\033[1;36m{LABRADOR_ASCII}\033[0m")
+    
+    parser = argparse.ArgumentParser(description="Coobie: The Loyal Forge Labrador CLI")
+    parser.add_argument('-v', '--version', action='version', version=f'%(prog)s {VERSION}')
+    
+    subparsers = parser.add_subparsers(dest='category', help='Command category')
+    
+    frow_parser = subparsers.add_parser('frow', help='Launch infrastructure from local')
+    frow_parser.add_argument('script', help='The script or alias to frow!')
+
+    cornchips_parser = subparsers.add_parser('cornchips', help='Standard commands')
+    cornchips_subparsers = cornchips_parser.add_subparsers(dest='action', help='Cornchips actions')
+    launch_parser = cornchips_subparsers.add_parser('launch', help='Fetch and run a script')
+    launch_parser.add_argument('script', help='The script to fetch!')
+
+    args = parser.parse_args()
+
+    target_key = None
+    if args.category == 'frow':
+        target_key = args.script
+    elif args.category == 'cornchips' and args.action == 'launch':
+        target_key = args.script
+    
+    if target_key:
+        print_labrador_message(random.choice(PHRASES))
+        
+        # 1. Map alias
+        rel_path = ALIAS_MAP.get(target_key, target_key)
+        
+        # 2. Resolve absolute path
+        # If coobie is in /tools, root is ../
+        # If coobie is in /, root is ./
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        
+        # Check if we are in a 'tools' directory
+        if os.path.basename(script_dir) == 'tools':
+            project_root = os.path.dirname(script_dir)
+        else:
+            project_root = script_dir
+            
+        script_path = os.path.join(project_root, rel_path)
+
+        if not os.path.exists(script_path):
+            print_labrador_message(f"*whine* I can't find '{target_key}' at {script_path}!")
+            sys.exit(1)
+
+        if os.path.isfile(script_path) and not os.access(script_path, os.X_OK):
+            make_executable(script_path)
+
+        print_labrador_message(f"Retrieving '{target_key}'... Go go go!")
+        try:
+            # CRITICAL: Always use the absolute path for execution to avoid CWD issues
+            subprocess.run([script_path], check=True, cwd=project_root)
+            print_labrador_message("Values returned! Who's a good script? You are!")
+        except subprocess.CalledProcessError as e:
+            print_labrador_message(f"*sad whine* Launcher failed with code {e.returncode}.")
+            sys.exit(e.returncode)
+        except Exception as e:
+            print_labrador_message(f"*confused tilt* Error: {e}")
+            sys.exit(1)
+    else:
+        print_labrador_message("I'm listening! Try 'frow local' or 'cornchips launch local'!")
+        parser.print_help()
+
+if __name__ == "__main__":
+    main()
